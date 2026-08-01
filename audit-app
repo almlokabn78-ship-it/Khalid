@@ -1,0 +1,45 @@
+import pandas as pd
+import streamlit as st
+
+# ضبط الصفحة لتتطابق مع أبعاد شاشة الجوال
+st.set_page_config(
+    page_title="المراجع الذكي - المطاعم", layout="centered"
+)
+
+st.title("📱 مراجع المطاعم (صن تك)")
+st.caption("نظام المراجعة السريع للمبيعات والمخزون عبر الجوال")
+
+# --- 1. قائمة الإعدادات (تنسيق الجوال) ---
+with st.expander("⚙️ تعديل أسماء أعمدة صن تك"):
+    col_sales = st.text_input("عمود المبيعات", "صافي المبيعات")
+    col_cash = st.text_input("عمود الكاش", "نقداً")
+    col_card = st.text_input("عمود الشبكة", "شبكة / مدى")
+    col_vat = st.text_input("عمود الضريبة", "الضريبة")
+
+# --- 2. رفع الملف من الجوال ---
+st.subheader("1️⃣ رفع تقرير صن تك (Excel)")
+sales_file = st.file_uploader(
+    "اختر ملف الإكسل من الجوال", type=["xlsx", "xls"]
+)
+
+# --- 3. المعالجة والنتائج ---
+if sales_file:
+    df = pd.read_excel(sales_file)
+    st.success("تم رفع الملف بنجاح!")
+
+    # حساب المجاميع
+    total_sales = df[col_sales].sum() if col_sales in df.columns else 0
+    total_cash = df[col_cash].sum() if col_cash in df.columns else 0
+    total_card = df[col_card].sum() if col_card in df.columns else 0
+
+    # عرض النتائج في بطاقات تناسب شاشة الجوال
+    st.metric("إجمالي المبيعات", f"{total_sales:,.2f} ريال")
+    st.metric("التحصيل النقدي (كاش)", f"{total_cash:,.2f} ريال")
+    st.metric("تحصيل الشبكة (مدى/فيزا)", f"{total_card:,.2f} ريال")
+
+    # كشف الفروقات التلقائي
+    diff = total_sales - (total_cash + total_card)
+    if abs(diff) > 0.01:
+        st.error(f"⚠️ يوجد فارق تحصيل بقيمة: {diff:,.2f} ريال")
+    else:
+        st.success("✅ التحصيل مطابق للمبيعات تماماً")
